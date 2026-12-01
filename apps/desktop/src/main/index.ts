@@ -65,6 +65,14 @@ function startTicking(): void {
   tickTimer = setInterval(publishTick, TICK_INTERVAL_MS)
 }
 
+function stopTicking(): void {
+  if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+    console.log('[main] tick timer stopped')
+  }
+}
+
 app.whenReady().then(() => {
   ipcMain.handle(IpcChannel.Handshake, (): HandshakeResult => {
     const respondedAt = new Date().toISOString()
@@ -84,6 +92,11 @@ app.whenReady().then(() => {
       createWindow()
     }
   })
+})
+
+app.on('before-quit', () => {
+  stopTicking()
+  console.log('[main] shutting down')
 })
 
 app.on('window-all-closed', () => {
