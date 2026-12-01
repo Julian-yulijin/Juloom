@@ -32,6 +32,10 @@ export default function App() {
           <dd>{handshake.electronVersion}</dd>
           <dt>主进程响应时间</dt>
           <dd>{handshake.respondedAt}</dd>
+          <dt>数据库</dt>
+          <dd>{handshake.databasePath}</dd>
+          <dt>启动时已存事件</dt>
+          <dd>{handshake.storedEventCount}</dd>
         </dl>
       ) : (
         <p className="pending">正在向主进程握手…</p>
@@ -45,6 +49,8 @@ export default function App() {
             <dd>{tick.sequence}</dd>
             <dt>事件时间</dt>
             <dd>{tick.emittedAt}</dd>
+            <dt>库内事件总数</dt>
+            <dd>{tick.storedEventCount}</dd>
           </dl>
         ) : (
           <p className="pending">等待主进程推送…</p>

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { IpcChannel, type HandshakeResult, type SystemTick } from '../shared/ipc'
+import { EventStore } from './database'
 
 const APP_NAME = 'Juloom'
 const TICK_INTERVAL_MS = 1000
@@ -8,6 +9,7 @@ const TICK_INTERVAL_MS = 1000
 app.setName(APP_NAME)
 
 let mainWindow: BrowserWindow | null = null
+let eventStore: EventStore | null = null
 let tickTimer: NodeJS.Timeout | null = null
 let tickSequence = 0
 
@@ -48,17 +50,24 @@ function createWindow(): void {
 }
 
 function publishTick(): void {
-  if (!mainWindow || mainWindow.isDestroyed()) {
+  if (!eventStore || !mainWindow || mainWindow.isDestroyed()) {
     return
   }
 
   tickSequence += 1
+  const emittedAt = new Date().toISOString()
+  const storedEventCount = eventStore.append(
+    'system.tick',
+    JSON.stringify({ sequence: tickSequence, emittedAt }),
+    emittedAt
+  )
   const tick: SystemTick = {
     sequence: tickSequence,
-    emittedAt: new Date().toISOString()
+    emittedAt,
+    storedEventCount
   }
   mainWindow.webContents.send(IpcChannel.SystemTick, tick)
-  console.log(`[main] tick #${tick.sequence} at ${tick.emittedAt}`)
+  console.log(`[main] tick #${tick.sequence} stored=${tick.storedEventCount} at ${tick.emittedAt}`)
 }
 
 function startTicking(): void {
@@ -74,13 +83,20 @@ function stopTicking(): void {
 }
 
 app.whenReady().then(() => {
+  const databasePath = join(app.getPath('userData'), 'juloom.db')
+  const store = new EventStore(databasePath)
+  eventStore = store
+  console.log(`[main] database ready at ${databasePath}, stored=${store.count()}`)
+
   ipcMain.handle(IpcChannel.Handshake, (): HandshakeResult => {
     const respondedAt = new Date().toISOString()
     console.log(`[main] handshake responded at ${respondedAt}`)
     return {
       appName: APP_NAME,
       electronVersion: process.versions.electron,
-      respondedAt
+      respondedAt,
+      databasePath,
+      storedEventCount: store.count()
     }
   })
 
@@ -96,6 +112,11 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   stopTicking()
+  if (eventStore) {
+    eventStore.close()
+    eventStore = null
+    console.log('[main] database closed')
+  }
   console.log('[main] shutting down')
 })
 
