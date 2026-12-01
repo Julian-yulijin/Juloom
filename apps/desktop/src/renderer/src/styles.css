@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI", "PingFang SC", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f7f7f8;
+  color: #171717;
+}
+
+.shell {
+  padding: 48px;
+}
+
+.shell h1 {
+  margin: 0 0 24px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.facts dt {
+  color: #52525b;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: Consolas, Menlo, monospace;
+}
+
+.pending {
+  color: #52525b;
+}
+
+.error {
+  color: #e8463a;
+}
