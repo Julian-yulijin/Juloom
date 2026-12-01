@@ -33,4 +33,21 @@
 
 ## 启动方式
 
-待 Phase 0 完成后补充。
+环境要求：Node.js `24.22.3`（见 `.nvmrc`）与 npm 11。依赖源与 Electron 二进制镜像已写入 `apps/desktop/.npmrc`。
+
+```powershell
+cd apps/desktop
+npm run setup   # 安装依赖并下载 Electron 二进制
+npm run dev     # 开发模式启动
+```
+
+常用脚本：
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run setup` | 安装依赖 + 下载 Electron 二进制，新克隆目录只需执行一次 |
+| `npm run typecheck` | 主进程/预加载与渲染进程两份类型检查 |
+| `npm run build` | 类型检查 + 三端生产构建 |
+| `npm run preview` | 以生产产物启动 |
+
+首次启动会在 `%APPDATA%\Juloom\juloom.db` 创建本地 SQLite 数据库。
