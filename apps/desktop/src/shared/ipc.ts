@@ -4,6 +4,12 @@ export interface HandshakeResult {
   respondedAt: string
 }
 
+export interface SystemTick {
+  sequence: number
+  emittedAt: string
+}
+
 export const IpcChannel = {
-  Handshake: 'app:handshake'
+  Handshake: 'app:handshake',
+  SystemTick: 'system:tick'
 } as const

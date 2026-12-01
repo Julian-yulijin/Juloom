@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react'
-import type { HandshakeResult } from '../../shared/ipc'
+import type { HandshakeResult, SystemTick } from '../../shared/ipc'
 
 export default function App() {
   const [handshake, setHandshake] = useState<HandshakeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [tick, setTick] = useState<SystemTick | null>(null)
 
   useEffect(() => {
     window.juloom
       .handshake()
       .then(setHandshake)
       .catch((cause: unknown) => setError(String(cause)))
+  }, [])
+
+  useEffect(() => {
+    return window.juloom.onSystemTick((next) => {
+      console.log(`[renderer] tick received #${next.sequence} at ${next.emittedAt}`)
+      setTick(next)
+    })
   }, [])
 
   return (
@@ -28,6 +36,20 @@ export default function App() {
       ) : (
         <p className="pending">正在向主进程握手…</p>
       )}
+
+      <section className="live">
+        <h2>实时事件流</h2>
+        {tick ? (
+          <dl className="facts">
+            <dt>事件序号</dt>
+            <dd>{tick.sequence}</dd>
+            <dt>事件时间</dt>
+            <dd>{tick.emittedAt}</dd>
+          </dl>
+        ) : (
+          <p className="pending">等待主进程推送…</p>
+        )}
+      </section>
     </main>
   )
 }

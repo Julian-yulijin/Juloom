@@ -1,8 +1,15 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'node:path'
-import { IpcChannel, type HandshakeResult } from '../shared/ipc'
+import { IpcChannel, type HandshakeResult, type SystemTick } from '../shared/ipc'
 
 const APP_NAME = 'Juloom'
+const TICK_INTERVAL_MS = 1000
+
+app.setName(APP_NAME)
+
+let mainWindow: BrowserWindow | null = null
+let tickTimer: NodeJS.Timeout | null = null
+let tickSequence = 0
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -16,8 +23,20 @@ function createWindow(): void {
     }
   })
 
+  mainWindow = window
+  window.on('closed', () => {
+    if (mainWindow === window) {
+      mainWindow = null
+    }
+  })
+
   window.on('ready-to-show', () => {
     window.show()
+  })
+
+  // 渲染进程的 console 默认只在 DevTools 可见，这里转发到主进程输出，便于自动化取证
+  window.webContents.on('console-message', (event) => {
+    console.log(`[renderer] ${event.message}`)
   })
 
   const devServerUrl = process.env['ELECTRON_RENDERER_URL']
@@ -26,6 +45,24 @@ function createWindow(): void {
   } else {
     void window.loadFile(join(__dirname, '../renderer/index.html'))
   }
+}
+
+function publishTick(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return
+  }
+
+  tickSequence += 1
+  const tick: SystemTick = {
+    sequence: tickSequence,
+    emittedAt: new Date().toISOString()
+  }
+  mainWindow.webContents.send(IpcChannel.SystemTick, tick)
+  console.log(`[main] tick #${tick.sequence} at ${tick.emittedAt}`)
+}
+
+function startTicking(): void {
+  tickTimer = setInterval(publishTick, TICK_INTERVAL_MS)
 }
 
 app.whenReady().then(() => {
@@ -40,6 +77,7 @@ app.whenReady().then(() => {
   })
 
   createWindow()
+  startTicking()
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
