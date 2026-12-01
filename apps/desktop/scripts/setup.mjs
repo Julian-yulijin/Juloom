@@ -5,19 +5,19 @@ import { join } from 'node:path'
 // Electron 二进制不随 npm 包分发，这里固定镜像后再单独下载
 process.env.ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
 
-function run(command, args, useShell) {
-  console.log(`[setup] ${command} ${args.join(' ')}`)
-  const result = spawnSync(command, args, {
+function run(command) {
+  console.log(`[setup] ${command}`)
+  const result = spawnSync(command, {
     stdio: 'inherit',
     env: process.env,
-    shell: useShell
+    shell: true
   })
   if (result.status !== 0) {
     process.exit(result.status ?? 1)
   }
 }
 
-run('npm', ['install'], process.platform === 'win32')
+run('npm install')
 
 const electronInstaller = join('node_modules', 'electron', 'install.js')
 if (!existsSync(electronInstaller)) {
@@ -25,5 +25,5 @@ if (!existsSync(electronInstaller)) {
   process.exit(1)
 }
 
-run(process.execPath, [electronInstaller], false)
+run(`"${process.execPath}" "${electronInstaller}"`)
 console.log('[setup] 依赖与 Electron 二进制已就绪')
